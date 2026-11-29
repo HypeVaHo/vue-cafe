@@ -113,7 +113,7 @@ export function useAuthStore() {
         scope: 'vkid.personal_info'
       })
 
-      window.location.href = `https://id.vk.ru/authorize?${params.toString()}`
+      window.location.href = `https://oauth.vk.com/authorize?${params.toString()}`
     } catch (error) {
       state.error = error.message
       throw error

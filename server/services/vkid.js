@@ -8,7 +8,7 @@
  */
 import axios from 'axios';
 
-const ID_BASE = 'https://id.vk.ru';
+const ID_BASE = 'https://id.vk.com';
 
 /**
  * Обмен авторизационного кода на набор токенов (публичное приложение).
