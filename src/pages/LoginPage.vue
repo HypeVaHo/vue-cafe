@@ -22,7 +22,7 @@ async function handleVkLogin() {
   error.value = null
 
   try {
-    // Implicit Flow через старую схему VK OAuth (oauth.vk.com)
+    // Implicit Flow через старую схему VK OAuth (oauth.vk.com) — не нужен VK_APP_SECRET
     const { client_id, authorize_url } = await api.getVkImplicitConfig()
 
     const state = Math.random().toString(36).substring(2)
@@ -43,7 +43,6 @@ async function handleVkLogin() {
     loading.value = false
   }
 }
-
 </script>
 
 
