@@ -3,7 +3,6 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { api } from '../api/client'
--import { generateCodeVerifier, generateCodeChallenge, generateState, generateDeviceId } from '../utils/pkce'
 
 const router = useRouter()
 const auth = useAuthStore()
