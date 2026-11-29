@@ -3,7 +3,6 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { api } from '../api/client'
-import { generateCodeVerifier, generateCodeChallenge, generateState, generateDeviceId } from '../utils/pkce'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -25,35 +24,19 @@ async function handleVkLogin() {
   error.value = null
 
   try {
-    // Конфиг VK ID (client_id + redirect_uri на фронтенд — GitHub Pages)
-    const { client_id, redirect_uri } = await api.getVkAuthConfig()
+    // Implicit Flow: не нужен VK_APP_SECRET — токен приходит прямо во фрагменте URL
+    const { client_id } = await api.getVkImplicitConfig()
 
-    // PKCE: генерируем и сохраняем в sessionStorage
-    const codeVerifier = generateCodeVerifier()
-    const codeChallenge = await generateCodeChallenge(codeVerifier)
-    const state = generateState()
-
-    // device_id: VK ID требует валидный стабильный device_id при обмене кода.
-    // Передаём свой UUID — VK вернёт его же в redirect.
-    let deviceId = localStorage.getItem('vk_device_id')
-    if (!deviceId) {
-      deviceId = generateDeviceId()
-      localStorage.setItem('vk_device_id', deviceId)
-    }
-
-    sessionStorage.setItem('vk_code_verifier', codeVerifier)
-    sessionStorage.setItem('vk_state', state)
-    sessionStorage.setItem('vk_redirect_uri', redirect_uri)
+    const state = Math.random().toString(36).substring(2)
+    sessionStorage.setItem('vk_implicit_state', state)
 
     const params = new URLSearchParams({
-      response_type: 'code',
+      response_type: 'token',
       client_id,
-      redirect_uri,
+      redirect_uri: 'https://hypevaho.github.io/vue-cafe/auth/callback',
       scope: 'vkid.personal_info,email,phone',
-      code_challenge_method: 'S256',
-      code_challenge: codeChallenge,
       state,
-      device_id: deviceId
+      v: '5.131'
     })
 
     window.location.href = `${VKID_AUTHORIZE}?${params.toString()}`
@@ -63,6 +46,7 @@ async function handleVkLogin() {
   }
 }
 </script>
+
 
 <template>
   <div class="page-shell">
