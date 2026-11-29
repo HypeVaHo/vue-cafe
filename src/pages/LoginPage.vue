@@ -3,13 +3,13 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { api } from '../api/client'
+-import { generateCodeVerifier, generateCodeChallenge, generateState, generateDeviceId } from '../utils/pkce'
 
 const router = useRouter()
 const auth = useAuthStore()
 const loading = ref(false)
 const error = ref(null)
 
-// Уже авторизован — сразу в кабинет
 onMounted(async () => {
   await auth.init()
   if (auth.isAuthenticated.value) {
@@ -17,15 +17,13 @@ onMounted(async () => {
   }
 })
 
-const VKID_AUTHORIZE = 'https://id.vk.ru/authorize'
-
 async function handleVkLogin() {
   loading.value = true
   error.value = null
 
   try {
-    // Implicit Flow: не нужен VK_APP_SECRET — токен приходит прямо во фрагменте URL
-    const { client_id } = await api.getVkImplicitConfig()
+    // Implicit Flow через старую схему VK OAuth (oauth.vk.com) — не нужен VK_APP_SECRET
+    const { client_id, authorize_url } = await api.getVkImplicitConfig()
 
     const state = Math.random().toString(36).substring(2)
     sessionStorage.setItem('vk_implicit_state', state)
@@ -39,13 +37,14 @@ async function handleVkLogin() {
       v: '5.131'
     })
 
-    window.location.href = `${VKID_AUTHORIZE}?${params.toString()}`
+    window.location.href = `${authorize_url}?${params.toString()}`
   } catch (err) {
     error.value = err.message || 'Ошибка подключения к VK ID'
     loading.value = false
   }
 }
 </script>
+
 
 
 <template>
