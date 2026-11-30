@@ -29,6 +29,12 @@ export function generateCodeChallenge(codeVerifier) {
   return crypto.subtle.digest('SHA-256', data).then(base64UrlEncode)
 }
 
+// Для VK ID, который не поддерживает S256 — метод plain:
+// code_challenge равен code_verifier без хеширования
+export function generateCodeChallengePlain(codeVerifier) {
+  return Promise.resolve(codeVerifier)
+}
+
 // state: >= 32 символов
 export function generateState() {
   return randomString(32)

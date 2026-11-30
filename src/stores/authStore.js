@@ -1,6 +1,6 @@
 import { reactive, computed } from 'vue'
 import { api } from '../api/client.js'
-import { generateCodeVerifier, generateCodeChallenge, generateState } from '../utils/pkce.js'
+import { generateCodeVerifier, generateCodeChallengePlain, generateState } from '../utils/pkce.js'
 
 const TOKEN_KEY = 'auth_token'
 
@@ -95,9 +95,9 @@ export function useAuthStore() {
     try {
       const { client_id, redirect_uri } = await api.getVkAuthConfig()
 
-      // PKCE: генерируем и сохраняем параметры для callback
+      // PKCE (plain method — VK не поддерживает S256 для некоторых приложений)
       const codeVerifier = generateCodeVerifier()
-      const codeChallenge = await generateCodeChallenge(codeVerifier)
+      const codeChallenge = await generateCodeChallengePlain(codeVerifier)
       const state = generateState()
 
       sessionStorage.setItem('vk_code_verifier', codeVerifier)
@@ -109,7 +109,7 @@ export function useAuthStore() {
         redirect_uri,
         state,
         code_challenge: codeChallenge,
-        code_challenge_method: 'S256',
+        code_challenge_method: 'plain',
         scope: 'vkid.personal_info'
       })
 
