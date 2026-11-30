@@ -16,15 +16,20 @@ onMounted(async () => {
   }
 })
 
+// ⚠️ redirect_uri должен БАЙТ-в-БАЙТ совпадать с тем, что указано в настройках
+// приложения на dev.vk.com → Раздел авторизации → Дополнительный Redirect URL.
+// Если не совпадает — VK вернёт "Security Error".
+const VK_IMPLICIT_REDIRECT_URI = 'https://hypevaho.github.io/vue-cafe/auth/callback'
+
 async function handleVkLogin() {
   loading.value = true
   error.value = null
 
   try {
-    // Implicit Flow через старую схему VK OAuth (oauth.vk.com) — не нужен VK_APP_SECRET
+    // Пробуем Implicit Flow через oauth.vk.com (response_type=token)
     const config = await api.getVkImplicitConfig()
 
-    const { client_id, authorize_url, redirect_uri, scope, display, v } = config
+    const { client_id, authorize_url, scope, display, v } = config
 
     const state = Math.random().toString(36).substring(2)
     sessionStorage.setItem('vk_implicit_state', state)
@@ -32,7 +37,7 @@ async function handleVkLogin() {
     const params = new URLSearchParams({
       response_type: 'token',
       client_id,
-      redirect_uri,
+      redirect_uri: VK_IMPLICIT_REDIRECT_URI,
       scope: scope || 'email,photos',
       state,
       v: v || '5.131',
@@ -41,8 +46,16 @@ async function handleVkLogin() {
 
     window.location.href = `${authorize_url}?${params.toString()}`
   } catch (err) {
-    error.value = err.message || 'Ошибка подключения к VK'
+    // Если Implicit Flow недоступен (Security Error), пробуем VK ID (PKCE)
+    error.value = null
     loading.value = false
+
+    try {
+      await auth.loginWithVk()
+    } catch (pkceErr) {
+      error.value = pkceErr.message || 'Ошибка авторизации через VK'
+      loading.value = false
+    }
   }
 }
 </script>
