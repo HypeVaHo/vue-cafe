@@ -22,7 +22,9 @@ async function handleVkLogin() {
 
   try {
     // Implicit Flow через старую схему VK OAuth (oauth.vk.com) — не нужен VK_APP_SECRET
-    const { client_id, authorize_url } = await api.getVkImplicitConfig()
+    const config = await api.getVkImplicitConfig()
+
+    const { client_id, authorize_url, redirect_uri, scope, display, v } = config
 
     const state = Math.random().toString(36).substring(2)
     sessionStorage.setItem('vk_implicit_state', state)
@@ -30,15 +32,16 @@ async function handleVkLogin() {
     const params = new URLSearchParams({
       response_type: 'token',
       client_id,
-      redirect_uri: 'https://hypevaho.github.io/vue-cafe/auth/callback',
-      scope: 'vkid.personal_info,email,phone',
+      redirect_uri,
+      scope: scope || 'email,photos',
       state,
-      v: '5.131'
+      v: v || '5.131',
+      display: display || 'page'
     })
 
     window.location.href = `${authorize_url}?${params.toString()}`
   } catch (err) {
-    error.value = err.message || 'Ошибка подключения к VK ID'
+    error.value = err.message || 'Ошибка подключения к VK'
     loading.value = false
   }
 }

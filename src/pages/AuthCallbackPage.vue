@@ -15,26 +15,65 @@ onMounted(async () => {
   // Объявляем переменную токена явно (раньше была необъявленной — ломала build)
   let token = null
 
-  // 0. Implicit Flow: access_token в URL fragment (#access_token=...&user_id=...)
+  // 0. Implicit Flow: access_token в URL fragment (#access_token=...&user_id=...&state=...)
   const hash = window.location.hash
   if (hash && hash.includes('access_token')) {
     const params = new URLSearchParams(hash.substring(1))
     const accessToken = params.get('access_token')
     const userId = params.get('user_id')
+    const hashState = params.get('state')
+    const hashError = params.get('error')
+    const hashErrorDescription = params.get('error_description')
 
-    if (accessToken) {
+    // Обработка ошибки от VK в хеше
+    if (hashError) {
+      error.value = hashErrorDescription || hashError || 'Ошибка авторизации через VK'
+      processing.value = false
+      // Очищаем хеш, чтобы не повторялась обработка при обновлении страницы
+      window.history.replaceState(null, '', window.location.pathname)
+      sessionStorage.removeItem('vk_implicit_state')
+      return
+    }
+
+    // Проверяем state (защита от CSRF)
+    const savedState = sessionStorage.getItem('vk_implicit_state')
+    if (hashState && savedState && hashState !== savedState) {
+      error.value = 'Несовпадение state — возможно, подмена запроса'
+      processing.value = false
+      window.history.replaceState(null, '', window.location.pathname)
+      sessionStorage.removeItem('vk_implicit_state')
+      return
+    }
+
+    if (accessToken && userId) {
       try {
-        const res = await api.vkExchangeToken({ access_token: accessToken, user_id: userId })
+        const res = await api.vkExchangeToken({
+          access_token: accessToken,
+          user_id: userId,
+          state: hashState || undefined
+        })
         token = res.token
         auth.handleAuthCallback(res.token, res.user)
         await auth.init(true)
+        // Очищаем хеш из адресной строки после успешной обработки
+        window.history.replaceState(null, '', window.location.pathname)
         router.replace('/account')
         return
       } catch (err) {
         error.value = err.message || 'Ошибка авторизации через VK'
         processing.value = false
+        window.history.replaceState(null, '', window.location.pathname)
+        sessionStorage.removeItem('vk_implicit_state')
         return
       }
+    }
+
+    if (!accessToken) {
+      error.value = 'Токен доступа не получен от VK'
+      processing.value = false
+      window.history.replaceState(null, '', window.location.pathname)
+      sessionStorage.removeItem('vk_implicit_state')
+      return
     }
   }
 

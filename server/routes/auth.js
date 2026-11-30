@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
+import axios from 'axios';
 import { query, getPool, sql } from '../config/database.js';
 import { authenticate } from '../middleware/auth.js';
 import { exchangeCodeForToken, getVkUserInfo } from '../services/vkid.js';
@@ -238,8 +239,8 @@ router.get('/vk-implicit', (req, res) => {
   if (!process.env.VK_APP_ID) {
     return res.status(500).json({ error: 'VK_APP_ID не настроен' });
   }
-  // redirect_uri берём из VK_REDIRECT_URI (он указывает на фронтенд — GitHub Pages),
-  // а не из FRONTEND_URL (который в проде localhost).
+  // redirect_uri берём из VK_REDIRECT_URI (указывает на фронтенд — GitHub Pages),
+  // а не из FRONTEND_URL (в проде может быть localhost).
   const redirectUri =
     process.env.VK_REDIRECT_URI ||
     'https://hypevaho.github.io/vue-cafe/auth/callback';
@@ -248,6 +249,7 @@ router.get('/vk-implicit', (req, res) => {
     redirect_uri: redirectUri,
     response_type: 'token',
     scope: 'email,photos',
+    display: 'page',
     v: '5.131',
     authorize_url: 'https://oauth.vk.com/authorize'
   });
@@ -256,15 +258,19 @@ router.get('/vk-implicit', (req, res) => {
 // Обмен access_token (полученного фронтендом) на наш JWT
 router.post('/vk-token', async (req, res) => {
   try {
-    const { access_token, user_id } = req.body;
+    const { access_token, user_id, state } = req.body;
 
     if (!access_token) {
       return res.status(400).json({ error: 'access_token обязателен' });
     }
 
+    if (!user_id) {
+      return res.status(400).json({ error: 'user_id обязателен' });
+    }
+
     // Проверяем токен через VK API
     const vkParams = {
-      user_ids: user_id || '',
+      user_ids: String(user_id),
       fields: 'photo_200',
       access_token,
       v: '5.131'
