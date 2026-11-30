@@ -26,38 +26,14 @@ async function handleVkLogin() {
   error.value = null
 
   try {
-    // Пробуем Implicit Flow через oauth.vk.com (response_type=token)
-    const config = await api.getVkImplicitConfig()
-
-    const { client_id, authorize_url, scope, display, v } = config
-
-    const state = Math.random().toString(36).substring(2)
-    sessionStorage.setItem('vk_implicit_state', state)
-
-    const params = new URLSearchParams({
-      response_type: 'token',
-      client_id,
-      redirect_uri: VK_IMPLICIT_REDIRECT_URI,
-      scope: scope || 'email,photos',
-      state,
-      v: v || '5.131',
-      display: display || 'page'
-    })
-
-    window.location.href = `${authorize_url}?${params.toString()}`
+    // VK ID OAuth 2.1 + PKCE — не нужен App Secret
+    await auth.loginWithVk()
   } catch (err) {
-    // Если Implicit Flow недоступен (Security Error), пробуем VK ID (PKCE)
-    error.value = null
+    error.value = err.message || 'Ошибка авторизации через VK'
     loading.value = false
-
-    try {
-      await auth.loginWithVk()
-    } catch (pkceErr) {
-      error.value = pkceErr.message || 'Ошибка авторизации через VK'
-      loading.value = false
-    }
   }
 }
+
 </script>
 
 
