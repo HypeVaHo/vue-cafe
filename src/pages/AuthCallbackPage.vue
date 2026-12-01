@@ -15,123 +15,10 @@ onMounted(async () => {
   // Объявляем переменную токена явно (раньше была необъявленной — ломала build)
   let token = null
 
-  // 0. Implicit Flow: access_token в URL fragment (#access_token=...&user_id=...&state=...)
-  const hash = window.location.hash
-  if (hash && hash.includes('access_token')) {
-    const params = new URLSearchParams(hash.substring(1))
-    const accessToken = params.get('access_token')
-    const userId = params.get('user_id')
-    const hashState = params.get('state')
-    const hashError = params.get('error')
-    const hashErrorDescription = params.get('error_description')
-
-    // Обработка ошибки от VK в хеше
-    if (hashError) {
-      error.value = hashErrorDescription || hashError || 'Ошибка авторизации через VK'
-      processing.value = false
-      // Очищаем хеш, чтобы не повторялась обработка при обновлении страницы
-      window.history.replaceState(null, '', window.location.pathname)
-      sessionStorage.removeItem('vk_implicit_state')
-      return
-    }
-
-    // Проверяем state (защита от CSRF)
-    const savedState = sessionStorage.getItem('vk_implicit_state')
-    if (hashState && savedState && hashState !== savedState) {
-      error.value = 'Несовпадение state — возможно, подмена запроса'
-      processing.value = false
-      window.history.replaceState(null, '', window.location.pathname)
-      sessionStorage.removeItem('vk_implicit_state')
-      return
-    }
-
-    if (accessToken && userId) {
-      try {
-        const res = await api.vkExchangeToken({
-          access_token: accessToken,
-          user_id: userId,
-          state: hashState || undefined
-        })
-        token = res.token
-        auth.handleAuthCallback(res.token, res.user)
-        await auth.init(true)
-        // Очищаем хеш из адресной строки после успешной обработки
-        window.history.replaceState(null, '', window.location.pathname)
-        router.replace('/account')
-        return
-      } catch (err) {
-        error.value = err.message || 'Ошибка авторизации через VK'
-        processing.value = false
-        window.history.replaceState(null, '', window.location.pathname)
-        sessionStorage.removeItem('vk_implicit_state')
-        return
-      }
-    }
-
-    if (!accessToken) {
-      error.value = 'Токен доступа не получен от VK'
-      processing.value = false
-      window.history.replaceState(null, '', window.location.pathname)
-      sessionStorage.removeItem('vk_implicit_state')
-      return
-    }
-  }
-
-  // VK ID может вернуть code в query ИЛИ в URL fragment (#code=...&state=...).
-  // Мержим оба источника в единый объект параметров и обрабатываем локально
-  // (router.replace не перезапустил бы onMounted при том же компоненте).
-  let q = { ...route.query }
-  if (!q.code && window.location.hash && window.location.hash.includes('code=')) {
-    const hashParams = new URLSearchParams(window.location.hash.substring(1))
-    if (hashParams.get('code')) {
-      for (const [key, value] of hashParams.entries()) q[key] = value
-    }
-  }
-
-  // 1. Legacy flow: server-side redirect with ?token=...
-  token = token || q.token
-  let errorParam = q.error
-
-  // 2. VK ID (OAuth 2.1 + PKCE): VK redirects с ?code=&state=&device_id=
-  if (!token && q.code) {
-    const code = q.code
-    const state = q.state || ''
-
-    const savedState = sessionStorage.getItem('vk_state')
-    const codeVerifier = sessionStorage.getItem('vk_code_verifier')
-    // Точное значение redirect_uri из authorize (иначе VK ID вернёт ошибку)
-    const savedRedirectUri = sessionStorage.getItem('vk_redirect_uri')
-    // device_id: берём из redirect (VK возвращает наш же), fallback — из localStorage
-    const savedDeviceId = localStorage.getItem('vk_device_id') || ''
-    const deviceId = q.device_id || savedDeviceId
-
-    if (state !== savedState) {
-      errorParam = 'Несовпадение state — возможно, подмена запроса'
-    } else if (!codeVerifier) {
-      errorParam = 'Не найден code_verifier — начните авторизацию заново'
-    } else {
-      try {
-        // Если нет сохранённого значения, строим из текущего URL (fallback)
-        const redirectUri = savedRedirectUri || (window.location.origin + window.location.pathname)
-        const res = await api.vkExchange({
-          code,
-          code_verifier: codeVerifier,
-          device_id: deviceId,
-          state,
-          redirect_uri: redirectUri
-        })
-        token = res.token
-        // Сразу сохраняем и токен, и данные пользователя — UI мгновенно покажет вход
-        auth.handleAuthCallback(res.token, res.user)
-      } catch (err) {
-        error.value = err.message || 'Ошибка авторизации'
-        processing.value = false
-        return
-      }
-    }
-  } else if (q.error || q.error_description) {
-    errorParam = q.error_description || q.error
-  }
+  // VK ID (OAuth 2.1 + PKCE): VK redirects с ?code=&state=&device_id=
+  const code = route.query.code
+  const state = route.query.state || ''
+  const errorParam = route.query.error || route.query.error_description
 
   if (errorParam) {
     error.value = decodeURIComponent(String(errorParam))
@@ -139,8 +26,44 @@ onMounted(async () => {
     return
   }
 
-  if (!token) {
-    error.value = 'Токен не найден'
+  if (!code) {
+    error.value = 'Код авторизации не получен от ВКонтакте'
+    processing.value = false
+    return
+  }
+
+  const savedState = sessionStorage.getItem('vk_state')
+  const codeVerifier = sessionStorage.getItem('vk_code_verifier')
+  const savedRedirectUri = sessionStorage.getItem('vk_redirect_uri')
+  const savedDeviceId = localStorage.getItem('vk_device_id') || ''
+  const deviceId = route.query.device_id || savedDeviceId
+
+  if (state !== savedState) {
+    error.value = 'Несовпадение state — возможно, подмена запроса'
+    processing.value = false
+    return
+  }
+
+  if (!codeVerifier) {
+    error.value = 'Не найден code_verifier — начните авторизацию заново'
+    processing.value = false
+    return
+  }
+
+  try {
+    const redirectUri = savedRedirectUri || (window.location.origin + window.location.pathname)
+    const res = await api.vkExchange({
+      code,
+      code_verifier: codeVerifier,
+      device_id: deviceId,
+      state,
+      redirect_uri: redirectUri
+    })
+    token = res.token
+    // Сразу сохраняем и токен, и данные пользователя — UI мгновенно покажет вход
+    auth.handleAuthCallback(res.token, res.user)
+  } catch (err) {
+    error.value = err.message || 'Ошибка авторизации'
     processing.value = false
     return
   }

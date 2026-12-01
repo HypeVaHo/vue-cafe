@@ -102,6 +102,7 @@ export function useAuthStore() {
 
       sessionStorage.setItem('vk_code_verifier', codeVerifier)
       sessionStorage.setItem('vk_state', state)
+      sessionStorage.setItem('vk_redirect_uri', redirect_uri)
 
       const params = new URLSearchParams({
         response_type: 'code',
