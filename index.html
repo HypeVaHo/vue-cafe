@@ -2,6 +2,7 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
+    <base href="/vue-cafe/" />
     <link rel="icon" type="image/png" href="%BASE_URL%favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>СтудFood — Свежая выпечка и напитки</title>
@@ -18,7 +19,7 @@
         } catch (e) { /* ignore */ }
       })();
     </script>
-    <script src="/vue-cafe/app-config.js"></script>
+    <script src="app-config.js"></script>
     <script>
       // Логотип/favicon всегда тянем напрямую с GitHub, чтобы они не
       // зависели от локального сервера и от туннеля.
@@ -39,6 +40,6 @@
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="%BASE_URL%src/main.js"></script>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
