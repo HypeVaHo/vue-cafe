@@ -25,8 +25,9 @@ const AUTHTOKEN = process.env.NGROK_AUTHTOKEN || '';
 
 async function forwardToApp() {
   if (!AUTHTOKEN) {
-    console.error('NGROK_AUTHTOKEN не указан.');
-    console.error('Получите токен на https://dashboard.ngrok.com/get-started/setup/windows и добавьте его в server/.env');
+    console.error('⚠️  NGROK_AUTHTOKEN не задан — ngrok не запущен.');
+    console.error('   Получите токен на https://dashboard.ngrok.com/get-started/setup/windows');
+    console.error('   Либо используйте: npm run tunnel (TryCloudflare, без регистрации)');
     process.exit(1);
   }
 

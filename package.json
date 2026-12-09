@@ -10,8 +10,8 @@
     "backend": "node server/index.js",
     "start": "node server/index.js",
     "start-all": "powershell -NoProfile -ExecutionPolicy Bypass -File ./start-all.ps1",
-    "ngrok": "node server/ngrok.js",
-    "tunnel": "node server/tunnel.js",
+    "tunnel": "node server/tunnel.js",     ← TryCloudflare (рекомендуется, без токена)
+    "ngrok": "node server/ngrok.js",       ← Ngrok (требует NGROK_AUTHTOKEN)
     "migrate": "node server/scripts/migrate.js"
   },
   "dependencies": {

@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 
 # ------------------------- configuration --------------------
-$script:project   = 'C:\Users\Admin\Desktop\SPO\vue-cafe'
+$script:project   = $PSScriptRoot
 $script:port      = 3000
 $script:ghUser    = 'HypeVaHo'
 $script:ghRepo    = 'vue-cafe'

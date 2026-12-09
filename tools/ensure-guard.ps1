@@ -4,7 +4,7 @@
 # ============================================================
 
 $ErrorActionPreference = 'Continue'
-$project = 'C:\Users\Admin\Desktop\SPO\vue-cafe'
+$project = Split-Path -Parent $PSScriptRoot
 $guardScript = Join-Path $project 'server-guard.ps1'
 $pidFile = Join-Path $project 'guard.pid'
 

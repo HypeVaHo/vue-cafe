@@ -130,7 +130,61 @@ router.get('/vk/callback', async (req, res) => {
   }
 
   try {
-    // Exchange code for access token
+    // VK ID PKCE flow (не требует client_secret) — если секрета нет
+    if (!process.env.VK_APP_SECRET) {
+      const tokens = await exchangeCodeForToken({
+        clientId: process.env.VK_APP_ID,
+        code,
+        codeVerifier: req.query.code_verifier || '',
+        deviceId: req.query.device_id || '',
+        redirectUri: process.env.VK_REDIRECT_URI || 'https://hypevaho.github.io/vue-cafe/auth/callback',
+        state: req.query.state || ''
+      });
+
+      const vkUser = await getVkUserInfo(process.env.VK_APP_ID, tokens.access_token);
+
+      const vkId = String(vkUser.user_id ?? tokens.user_id ?? '');
+
+      const existingResult = await query(
+        'SELECT * FROM users WHERE vk_id = @vkId',
+        { vkId }
+      );
+
+      let user;
+
+      if (existingResult.recordset.length > 0) {
+        await query(
+          'UPDATE users SET first_name = @firstName, last_name = @lastName, photo_url = @photoUrl WHERE vk_id = @vkId',
+          {
+            firstName: vkUser.first_name,
+            lastName: vkUser.last_name,
+            photoUrl: vkUser.avatar ?? null,
+            vkId
+          }
+        );
+        user = existingResult.recordset[0];
+      } else {
+        const pool = await getPool();
+        const insertResult = await pool.request()
+          .input('vkId', sql.BigInt, vkId)
+          .input('firstName', sql.NVarChar, vkUser.first_name)
+          .input('lastName', sql.NVarChar, vkUser.last_name)
+          .input('photoUrl', sql.NVarChar, vkUser.avatar ?? null)
+          .query(`INSERT INTO users (vk_id, first_name, last_name, photo_url) VALUES (@vkId, @firstName, @lastName, @photoUrl)`);
+        user = insertResult.recordset[0];
+      }
+
+      const token = jwt.sign(
+        { userId: user.id, vkId: user.vk_id, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: '7d' }
+      );
+
+      res.redirect(`${process.env.FRONTEND_URL}/auth/callback?token=${token}`);
+      return;
+    }
+
+    // Exchange code for access token (классический VK OAuth)
     const tokenResponse = await axios.get('https://oauth.vk.com/access_token', {
       params: {
         client_id: process.env.VK_APP_ID,

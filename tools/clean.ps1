@@ -9,7 +9,7 @@
 # ============================================================
 
 $ErrorActionPreference = 'Continue'
-$project = 'C:\Users\Admin\Desktop\SPO\vue-cafe'
+$project = Split-Path -Parent $PSScriptRoot
 $port = 3000
 
 function Kill-Pid($id) {

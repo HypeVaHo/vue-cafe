@@ -16,7 +16,7 @@
 ### 1.2 Загрузите код
 
 ```bash
-cd C:\Users\Admin\Desktop\SPO\vue-cafe
+cd <путь-к-проекту>\vue-cafe
 git init
 git add .
 git commit -m "Initial commit"
@@ -29,10 +29,10 @@ git push -u origin main
 
 1. В репозитории: **Settings → Pages**
 2. Source: **Deploy from a branch**
-3. Branch: **main**, folder: **/docs**
+3. Branch: **main**, folder: **/ (root)**
 4. Save
 
-### 1.4 Настройте сборку для GitHub Pages
+### 1.4 Настройте автоматическое развертывание (GitHub Actions)
 
 Создайте файл `.github/workflows/deploy.yml`:
 
@@ -87,7 +87,7 @@ window.APP_CONFIG = {
 ### 3.1 Установите зависимости сервера
 
 ```bash
-cd C:\Users\Admin\Desktop\SPO\vue-cafe\server
+cd <путь-к-проекту>\vue-cafe\server
 npm install
 ```
 
@@ -149,7 +149,7 @@ git push
 
 **Окно 1 — Бэкенд:**
 ```bash
-cd C:\Users\Admin\Desktop\SPO\vue-cafe
+cd <путь-к-проекту>\vue-cafe
 node server/index.js
 ```
 

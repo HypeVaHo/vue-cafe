@@ -3,7 +3,7 @@
 # ============================================================
 
 $ErrorActionPreference = 'Continue'
-$project = 'C:\Users\Admin\Desktop\SPO\vue-cafe'
+$project = Split-Path -Parent $PSScriptRoot
 
 Write-Host 'Останавливаю сторож...'
 $guardPid = Join-Path $project 'guard.pid'
